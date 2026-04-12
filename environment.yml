@@ -6,9 +6,12 @@ dependencies:
   - pandas
   - numpy
   - pyarrow
+  - matplotlib
   - fastparquet
   - pip
   - duckdb
+  - requests        
+  - tqdm    
   - pip:
       - python-dotenv
       - rank-bm25

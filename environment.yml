@@ -11,7 +11,8 @@ dependencies:
   - pip
   - duckdb
   - requests        
-  - tqdm    
+  - tqdm
+  - ipykernel    
   - pip:
       - python-dotenv
       - rank-bm25

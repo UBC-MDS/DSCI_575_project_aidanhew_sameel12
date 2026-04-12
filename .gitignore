@@ -212,3 +212,6 @@ data/processed/*
 
 # Model artifacts
 *.pkl
+
+# Desktop Store Files
+**/.DS_Store

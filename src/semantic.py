@@ -7,7 +7,8 @@ from sentence_transformers import SentenceTransformer
 from utils import Document, build_corpus_and_tokens
 
 
-FAISS_INDEX_PATH = Path('data/processed/faiss_index.bin')
+_ROOT = Path(__file__).resolve().parent.parent
+FAISS_INDEX_PATH = _ROOT / 'data/processed/faiss_index.bin'
 MODEL_NAME = 'all-MiniLM-L6-v2'
 
 

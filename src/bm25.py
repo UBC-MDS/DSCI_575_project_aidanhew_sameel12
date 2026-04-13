@@ -7,8 +7,9 @@ from rank_bm25 import BM25Okapi
 from utils import Document, build_corpus_and_tokens, tokenize
 
 
-BM25_INDEX_PATH = Path('data/processed/bm25_index.pkl')
-TOKENIZED_CORPUS_PATH = Path('data/processed/tokenized_corpus.pkl')
+_ROOT = Path(__file__).resolve().parent.parent
+BM25_INDEX_PATH = _ROOT / 'data/processed/bm25_index.pkl'
+TOKENIZED_CORPUS_PATH = _ROOT / 'data/processed/tokenized_corpus.pkl'
 
 
 def build_bm25_index(docs: List[Document]) -> tuple[BM25Okapi, List[List[str]]]:

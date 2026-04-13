@@ -9,7 +9,8 @@ from utils import load_corpus, build_documents
 from bm25 import load_bm25_index, bm25_search
 from semantic import load_model, load_semantic_index, embedding_search
 
-CORPUS_PATH = Path('data/processed/corpus.parquet')
+_ROOT = Path(__file__).resolve().parent.parent
+CORPUS_PATH = _ROOT / 'data/processed/corpus.parquet'
 TOP_K = 5
 RRF_K = 60
 

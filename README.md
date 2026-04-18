@@ -4,13 +4,13 @@
 
 ## Project Overview
 
-This project builds an information retrieval system over the [Amazon Reviews 2023](https://amazon-reviews-2023.github.io/) dataset. We implement and compare two retrieval approaches, BM25 (keyword-based) and semantic search (embedding-based), and deploy a simple interactive web app to query the system.
+This project builds an information retrieval and question-answering system over the [Amazon Reviews 2023](https://amazon-reviews-2023.github.io/) dataset. We implement and compare two retrieval approaches, BM25 (keyword-based) and semantic search (embedding-based), combine them into a hybrid retriever, and extend the system with a Retrieval-Augmented Generation (RAG) pipeline using an LLM. An interactive web app allows users to query the system in both search and RAG modes.
 
 ---
 
 ## Dataset
 
-We use the **Musical Instruments** category from the [Amazon Reviews 2023](https://amazon-reviews-2023.github.io/) dataset. The full dataset spans 571.54M reviews across 33 product categories. For this milestone we work with a sample of **473 reviews** from the Musical Instruments category.
+We use the **Musical Instruments** category from the [Amazon Reviews 2023](https://amazon-reviews-2023.github.io/) dataset. The full dataset spans 571.54M reviews across 33 product categories. For this milestone we work with a sample of **135,701 reviews** from the Musical Instruments category.
 
 Each record is drawn from two source files:
 - `Musical_Instruments.jsonl.gz` — user reviews, ratings, and timestamps
@@ -76,6 +76,27 @@ At query time, the query is embedded with the same model and L2-normalized befor
 
 ---
 
+### Hybrid Search (`src/hybrid.py`)
+The `HybridRetriever` class combines BM25 and semantic search using Reciprocal Rank Fusion (RRF). Each retriever produces a ranked list of documents independently, and the scores are merged into a single unified ranking. This improves robustness across both keyword and semantic queries.
+
+---
+
+### RAG Pipeline (`src/rag_pipeline.py`)
+We implement two RAG pipelines on top of the retrieval systems:
+
+- **SemanticRAGPipeline** — uses the FAISS semantic retriever
+- **HybridRAGPipeline** — uses the hybrid BM25 + semantic retriever
+
+Each pipeline follows three stages:
+
+1. **Retriever** — fetches the top-k most relevant documents for the query
+2. **Context builder** — formats retrieved documents into a structured prompt context
+3. **LLM generator** — passes the query and context to the LLM to generate a grounded answer
+
+We use `llama3-8b-8192` via the Groq API (`langchain_groq.ChatGroq`). A `GROQ_API_KEY` is required and should be set in your `.env` file.
+
+---
+
 ## Setup Instructions
 
 ### 1. Clone the repository
@@ -107,7 +128,17 @@ python src/semantic.py
 ```
 Generates sentence embeddings using `all-MiniLM-L6-v2` and saves the FAISS index to `data/processed/`.
 
-### 6. Run the App
+### 6. Set up environment variables
+Create a `.env` file in the project root:
+```bash
+GROQ_API_KEY=your_groq_api_key_here
+```
+You can obtain a free API key at [console.groq.com](https://console.groq.com/docs/models).
+
+### 7. Build the RAG pipeline exploration notebook
+Open and run `notebooks/milestone2_rag.ipynb` to explore the RAG pipeline components before running the app.
+
+### 8. Run the App
 ```bash
 shiny run app/app.py
 ```

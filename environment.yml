@@ -12,12 +12,12 @@ dependencies:
   - duckdb
   - requests        
   - tqdm
-  - ipykernel    
+  - ipykernel
+  - faiss-cpu    
   - pip:
       - python-dotenv
       - rank-bm25
       - sentence-transformers
-      - faiss-cpu
       - shiny
       - langchain-groq
       - langchain-core

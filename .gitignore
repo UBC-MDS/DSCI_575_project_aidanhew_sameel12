@@ -215,3 +215,4 @@ data/processed/*
 
 # Desktop Store Files
 **/.DS_Store
+.env

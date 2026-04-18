@@ -8,6 +8,7 @@ from shiny import App, ui, reactive, render
 from utils import load_corpus, build_documents
 from bm25 import load_bm25_index, bm25_search
 from semantic import load_model, load_semantic_index, embedding_search
+from hybrid import HybridRetriever
 
 _ROOT = Path(__file__).resolve().parent.parent
 CORPUS_PATH = _ROOT / 'data/processed/corpus.parquet'
@@ -25,27 +26,7 @@ faiss_index = load_semantic_index()
 model = load_model()
 
 
-def hybrid_search(query: str, top_k: int = TOP_K) -> list[dict]:
-    """Combine BM25 and semantic rankings using Reciprocal Rank Fusion."""
-    bm25_results = bm25_search(query, bm25, docs, top_k = len(docs))
-    sem_results = embedding_search(query, faiss_index, docs, model, top_k = len(docs))
-
-    rrf_scores: dict[str, float] = {}
-    for rank, result in enumerate(bm25_results):
-        key = result['title']
-        rrf_scores[key] = rrf_scores.get(key, 0) + 1 / (RRF_K + rank + 1)
-    for rank, result in enumerate(sem_results):
-        key = result['title']
-        rrf_scores[key] = rrf_scores.get(key, 0) + 1 / (RRF_K + rank + 1)
-
-    top_titles = sorted(rrf_scores, key = lambda t: rrf_scores[t], reverse = True)[:top_k]
-    title_to_doc = {r['title']: r for r in bm25_results}
-    return [
-        {**title_to_doc[t], 'score': round(rrf_scores[t], 4)}
-        for t in top_titles
-        if t in title_to_doc
-    ]
-
+hybrid_retriever = HybridRetriever(bm25, faiss_index, docs, model)
 
 def stars(rating: float) -> str:
     full = int(round(rating))
@@ -101,7 +82,7 @@ def server(input, output, session):
         elif mode == 'Semantic':
             hits = embedding_search(query, faiss_index, docs, model, top_k = TOP_K)
         else:
-            hits = hybrid_search(query, top_k = TOP_K)
+            hits = hybrid_retriever.search(query, top_k=TOP_K)
 
         if not hits:
             return ui.p('No results found.')

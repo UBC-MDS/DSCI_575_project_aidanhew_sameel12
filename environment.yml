@@ -19,3 +19,5 @@ dependencies:
       - sentence-transformers
       - faiss-cpu
       - shiny
+      - langchain-groq
+      - langchain-core

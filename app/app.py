@@ -23,7 +23,7 @@ RRF_K = 60
 # ---------------------------------------------------------------------------
 df = load_corpus(CORPUS_PATH)
 docs = build_documents(df)
-bm25, tokenized_corpus = load_bm25_index()
+bm25 = load_bm25_index()
 faiss_index = load_semantic_index()
 model = load_model()
 llm = load_llm()

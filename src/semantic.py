@@ -18,8 +18,7 @@ def build_semantic_index(
 ) -> tuple[faiss.Index, np.ndarray]:
     """Encode documents and build a FAISS flat inner-product index."""
     corpus, _ = build_corpus_and_tokens(docs)
-    embeddings = model.encode(corpus, batch_size = 32, show_progress_bar = True, convert_to_numpy = True).astype('float32')
-    embeddings = np.ascontiguousarray(embeddings)
+    embeddings = model.encode(corpus, batch_size=128, show_progress_bar=True, convert_to_numpy=True).astype('float32')
     faiss.normalize_L2(embeddings)
     index = faiss.IndexFlatIP(embeddings.shape[1])
     index.add(embeddings)

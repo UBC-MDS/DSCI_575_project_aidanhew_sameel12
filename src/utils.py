@@ -9,7 +9,7 @@ import string
 import pandas as pd
 from pathlib import Path
 from dataclasses import dataclass, field
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
 # ---------------------------------------------------------------------------
 # Stop words — a minimal English set sufficient for musical instrument queries.
@@ -40,6 +40,7 @@ class Document:
     rating: float
     average_rating: float
     price: str             # stored as string so "N/A" is valid
+    tokens: List[str] = field(default_factory=list)  # pre-computed BM25 tokens
 
 
 # ---------------------------------------------------------------------------
@@ -91,9 +92,9 @@ def build_documents(df: pd.DataFrame) -> List[Document]:
     Convert corpus DataFrame into a list of Document objects.
     doc_id is simply the row index — used to look up metadata after retrieval.
     """
-    docs = []
-    for i, row in df.iterrows():
-        docs.append(Document(
+    has_tokens = "tokens" in df.columns
+    return [
+        Document(
             doc_id=i,
             document=row["document"],
             product_title=row["product_title"],
@@ -101,8 +102,10 @@ def build_documents(df: pd.DataFrame) -> List[Document]:
             rating=float(row["rating"]),
             average_rating=float(row["average_rating"]),
             price=str(row["price"]),
-        ))
-    return docs
+            tokens=list(row["tokens"]) if has_tokens else [],
+        )
+        for i, row in enumerate(df.to_dict("records"))
+    ]
 
 
 def build_corpus_and_tokens(
@@ -117,5 +120,5 @@ def build_corpus_and_tokens(
         (corpus, tokenized_corpus)
     """
     corpus = [d.document for d in docs]
-    tokenized_corpus = [tokenize(d.document) for d in docs]
+    tokenized_corpus = [d.tokens if d.tokens else tokenize(d.document) for d in docs]
     return corpus, tokenized_corpus

@@ -65,8 +65,9 @@ class HybridRetriever:
         Hybrid search returning list[dict] is the same shape as bm25_search and embedding_search.
         Used by the Shiny app for the Search mode UI.
         """
-        bm25_results = bm25_search(query, self.bm25, self.docs, top_k=len(self.docs))
-        sem_results = embedding_search(query, self.faiss_index, self.docs, self.model, top_k=len(self.docs))
+        rrf_pool = max(top_k * 10, 200)
+        bm25_results = bm25_search(query, self.bm25, self.docs, top_k=rrf_pool)
+        sem_results = embedding_search(query, self.faiss_index, self.docs, self.model, top_k=rrf_pool)
         return self._rrf_fuse(bm25_results, sem_results, top_k)
 
     def retrieve(self, query: str, top_k: int = 5) -> List[Document]:

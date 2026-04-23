@@ -9,6 +9,7 @@ from utils import Document, build_corpus_and_tokens
 
 _ROOT = Path(__file__).resolve().parent.parent
 FAISS_INDEX_PATH = _ROOT / 'data/processed/faiss_index.bin'
+EMBEDDINGS_PATH  = _ROOT / 'data/processed/embeddings.npy'
 MODEL_NAME = 'all-MiniLM-L6-v2'
 
 
@@ -19,6 +20,10 @@ def build_semantic_index(
     """Encode documents and build a FAISS flat inner-product index."""
     corpus, _ = build_corpus_and_tokens(docs)
     embeddings = model.encode(corpus, batch_size=128, show_progress_bar=True, convert_to_numpy=True).astype('float32')
+
+    EMBEDDINGS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    np.save(str(EMBEDDINGS_PATH), embeddings)
+
     faiss.normalize_L2(embeddings)
     index = faiss.IndexFlatIP(embeddings.shape[1])
     index.add(embeddings)
@@ -28,12 +33,31 @@ def build_semantic_index(
 def save_semantic_index(index: faiss.Index) -> None:
     """Persist the FAISS index to disk."""
     FAISS_INDEX_PATH.parent.mkdir(parents = True, exist_ok = True)
-    faiss.write_index(index, str(FAISS_INDEX_PATH))
+    try:
+        faiss.write_index(index, str(FAISS_INDEX_PATH))
+    except Exception as e:
+        print(f"Warning: could not save FAISS binary ({e}).")
+        print("Embeddings saved to embeddings.npy, index will rebuild from those on next load.")
 
 
 def load_semantic_index() -> faiss.Index:
-    """Load a previously saved FAISS index from disk."""
-    return faiss.read_index(str(FAISS_INDEX_PATH))
+    """Load a previously saved FAISS index from disk.
+    Falls back to rebuilding from embeddings.npy if the binary is missing"""
+    if FAISS_INDEX_PATH.exists():
+        return faiss.read_index(str(FAISS_INDEX_PATH))
+
+    if EMBEDDINGS_PATH.exists():
+        print("FAISS binary not found — rebuilding index from saved embeddings...")
+        embeddings = np.load(str(EMBEDDINGS_PATH)).astype('float32')
+        faiss.normalize_L2(embeddings)
+        index = faiss.IndexFlatIP(embeddings.shape[1])
+        index.add(embeddings)
+        return index
+
+    raise FileNotFoundError(
+        "Neither faiss_index.bin nor embeddings.npy found. "
+        "Run python src/semantic.py to build the index."
+    )
 
 
 def load_model() -> SentenceTransformer:

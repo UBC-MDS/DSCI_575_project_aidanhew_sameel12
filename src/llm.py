@@ -4,11 +4,8 @@ from langchain_groq import ChatGroq
 from langchain_core.messages import HumanMessage
 
 load_dotenv(find_dotenv())
-print("KEY:", os.getenv("GROQ_API_KEY"))
-print(".env found at:", find_dotenv())
 
-
-def load_llm(model: str = "llama-3.1-8b-instant", temperature: float = 0.2) -> ChatGroq:
+def load_llm(model: str = "llama-3.3-70b-versatile", temperature: float = 0.2) -> ChatGroq:
     """
     Creates a ChatGroq LLM.
     We chose temperature=0.2 to keep answers generally factual and consistent, which is what we'd want for RAG.

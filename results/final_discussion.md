@@ -1,19 +1,50 @@
 # Final Discussion
 
-## Step 1: Improve Your Workflow
+## Step 1: Improved Workflow
 
 ### Dataset Scaling
-- Number of products used
-- Changes to sampling strategy (if any)
+
+- **Number of products used**: 135,701 documents (reviews joined with product metadata) from the Musical Instruments category of the Amazon Reviews 2023 dataset
+- **Changes to sampling strategy**: In Milestones 1 we worked with a 500-document sample but for the final submission we had 135701 documents sampling 5% of the corpus for faster processing.
 
 ### LLM Experiment
-- Models compared (name, family, size)
-- Results and discussions
-    - Prompt used (copy it here)
-    - Results
-- Which model you chose and why
 
-## Step 2: Additional Feature (state which option you chose)
+**Models compared**:
+
+| Model | Family | Size | Provider |
+|---|---|---|---|
+| `llama-3.1-8b-instant` | Llama 3.1 | 8B | Groq API |
+| `llama-3.3-70b-versatile` | Llama 3.3 | 70B | Groq API |
+
+**Prompt used** (identical for both models across all queries):
+
+You are a helpful Amazon shopping assistant specialising in musical instruments.
+You will be given real product reviews and metadata. Use them to answer the question.
+Summarise what the reviews say — do not make up information not present in the context.
+If the reviews are relevant, always give an answer. Only say you don't know if the context
+is completely unrelated to the question. Cite product titles when relevant.
+
+
+**Results**:
+
+| Query | llama-3.1-8b | llama-3.3-70b |
+|---|---|---|
+| Best acoustic guitar for beginners under $100 | Listed two options with prices and ratings, somewhat concise and accurate | Focused on one product with direct review quotes and was more grounded |
+| Durable microphone stand for live performances | Recommended Tripod Boom stand, noted plastic hinges concern | Same recommendation but also surfaced a second option with context |
+| Good drum kit for small apartments | Listed multiple options with reasoning per product | More selective as it focused on 3 best fits with clearer justification |
+| Recommended violin strings for intermediate players | Recommended 2 strings with brief rationale | Recommended 3 strings, cited specific reviewer quotes more precisely |
+| Best keyboard for learning piano at home | Acknowledged limited context and gave a recommendation | Same recommendation also noted the retrieval limitation |
+
+**Key observations**:
+
+- Both models produced relevant, grounded answers and did not introduce clearly fabricated products, though the 8B model occasionally relied on weaker or indirect reasoning.
+- The 70B model consistently provided more precise evidence usage, often citing or closely paraphrasing reviewer language rather than generalizing.
+- The 8B model tended to list more options without strong prioritization, while the 70B model was more selective and better aligned with the specific constraints of each query.
+- The 70B model showed noticeably better handling overall.
+
+**Model choice**: We updated the pipeline default to `llama-3.3-70b-versatile` as it produced more precise and better-cited answers.
+
+## Step 2: Additional Feature (scale to > 100k)
 
 To ensure the pipeline could scale beyond the initial 500 document corpus sample, and even further than the 5% currently in use, we made several optimisations across data, indexing, and retrieval.
 
@@ -28,10 +59,26 @@ To ensure the pipeline could scale beyond the initial 500 document corpus sample
 ## Step 3: Improve Documentation and Code Quality
 
 ### Documentation Update
-- Summary of `README` improvements
 
-### Code Quality Changes
-- Summary of cleanups
+Our `README.md` was already previously in line with the expectations of this final submission as we had the following listed:
+
+- **Setup instructions**: Step-by-step environment setup using `conda`, including how to create a `.env` file with the required `GROQ_API_KEY`
+- **Data pipeline**: Instructions for downloading the Musical Instruments dataset and running the corpus build step in `notebooks/milestone1_exploration.ipynb`
+- **Index building**: Commands to rebuild both the FAISS semantic index and BM25 index after corpus changes:
+  ```bash
+  python src/semantic.py  
+  python src/bm25.py       
+  ```
+- **Running the app**: Clear instructions for launching the Shiny app locally
+
+### Code Quality Status 
+
+- **No hardcoded paths**: All file paths use `pathlib.Path` relative to `__file__` or a `ROOT` variable, we have no absolute paths anywhere in `src/`
+- **No hardcoded API keys**: Groq API key is loaded exclusively from `.env` via `python-dotenv`; `.env` is listed in `.gitignore`
+- **Docstrings**: All functions across `utils.py`, `bm25.py`, `semantic.py`, `hybrid.py`, `rag_pipeline.py`, and `llm.py` include at least a one-line docstring describing purpose, inputs, and return value
+- **Stale artifact removed**: The redundant `tokenized_corpus.pkl` artifact from Milestone 1 was eliminated with the BM25 index now only saving the `BM25Okapi` object, reducing disk usage
+- **Embeddings fallback**: `semantic.py` now saves `embeddings.npy` immediately after encoding, before calling `faiss.write_index()`. This guards against the M1 macOS segfault.
+- **Debug prints removed**: Removed `print("KEY: ...")` and `print(".env found at: ...")` statements from `llm.py` that were leaking API key metadata
 
 ## Step 4: Cloud Deployment Plan
 

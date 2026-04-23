@@ -76,9 +76,12 @@ class HybridRetriever:
         Maps fused dict results back to Document objects via doc_id lookup.
         """
         fused = self.search(query, top_k=top_k)
-        title_to_document: dict[str, Document] = {d.product_title: d for d in self.docs}
-        return [
-            title_to_document[r["title"]]
-            for r in fused
-            if r["title"] in title_to_document
-        ]
+        seen = set()
+        retrieved = []
+        for r in fused:
+            for doc in self.docs:
+                if doc.product_title == r["title"] and id(doc) not in seen:
+                    seen.add(id(doc))
+                    retrieved.append(doc)
+                    break
+        return retrieved

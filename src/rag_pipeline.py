@@ -23,14 +23,17 @@ from llm import load_llm
 from semantic import embedding_search
 from hybrid import HybridRetriever
 
+from langchain_core.messages import HumanMessage
+
 # ---------------------------------------------------------------------------
 # Prompt design and context building
 # ---------------------------------------------------------------------------
 
-SYSTEM_PROMPT = """You are a helpful Amazon shopping assistant with a focus on musical instruments.
-Answer the question using ONLY the following context (real product reviews and metadata).
-If the context does not contain enough information to answer, say "I don't have enough reviews to answer that."
-Be concise. Cite product titles when relevant."""
+SYSTEM_PROMPT = """You are a helpful Amazon shopping assistant specialising in musical instruments.
+You will be given real product reviews and metadata. Use them to answer the question.
+Summarise what the reviews say and do not make up information not present in the context.
+If the reviews are relevant, always give an answer. Only say you don't know if the context is completely unrelated to the question.
+Cite product titles when relevant."""
 
 
 def build_context(docs: List[Document]) -> str:
@@ -80,8 +83,17 @@ class SemanticRAGPipeline:
     def retrieve(self, query: str) -> List[Document]:
         results = embedding_search(query, self.faiss_index, self.docs, self.model, top_k=self.top_k)
         # Map dict results back to Document objects
-        title_to_doc = {d.product_title: d for d in self.docs}
-        return [title_to_doc[r["title"]] for r in results if r["title"] in title_to_doc]
+        title_to_doc = {}
+        seen = set()
+        retrieved = []
+        for r in results:
+            # find first matching doc not yet seen do this to handle duplicate titles safely
+            for doc in self.docs:
+                if doc.product_title == r["title"] and id(doc) not in seen:
+                    seen.add(id(doc))
+                    retrieved.append(doc)
+                    break
+        return retrieved
 
     def generate(self, query: str) -> Tuple[str, List[Document]]:
         """
@@ -90,7 +102,6 @@ class SemanticRAGPipeline:
         retrieved = self.retrieve(query)
         context = build_context(retrieved)
         prompt = build_prompt(query, context)
-        from langchain_core.messages import HumanMessage
         response = self.llm.invoke([HumanMessage(content=prompt)])
         return response.content, retrieved
 
